@@ -34,6 +34,9 @@ return [
     */
     'client_secret' => env('GENUKA_CLIENT_SECRET'),
 
+    // Signs the app's own sessions: at least 32 random characters.
+    'session_secret' => env('SESSION_SECRET'),
+
     /*
     |--------------------------------------------------------------------------
     | OAuth Redirect URI

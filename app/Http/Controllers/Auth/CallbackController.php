@@ -56,11 +56,8 @@ class CallbackController extends Controller
             // Decode redirect_to ONLY for the actual HTTP redirect
             $redirectUrlDecoded = urldecode($validated['redirect_to']);
 
-            // Add token as query parameter for frontend to store
-            $redirectUrl = $redirectUrlDecoded.(parse_url($redirectUrlDecoded, PHP_URL_QUERY) ? '&' : '?').'token='.urlencode($session['token']);
-
             // Build response with cookies attached directly
-            $response = redirect($redirectUrl)
+            $response = redirect($redirectUrlDecoded)
                 ->with('success', 'Successfully connected to Genuka!');
 
             // Attach cookies to response

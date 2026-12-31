@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\Genuka\SignedWebhook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -15,11 +16,11 @@ class WebhookController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         try {
-            // Get the event data
-            $event = $request->all();
+            $event = SignedWebhook::read($request->getContent(), (string) config('genuka.client_secret'));
 
-            // Validate webhook signature if provided
-            $this->validateWebhookSignature($request);
+            if ($event === null) {
+                return response()->json(['success' => false, 'error' => 'Invalid signature'], 401);
+            }
 
             // Process the webhook event based on type
             $this->processWebhookEvent($event);
@@ -32,37 +33,12 @@ class WebhookController extends Controller
             Log::error('Webhook processing error', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
-                'request_data' => $request->all(),
             ]);
 
             return response()->json([
                 'success' => false,
                 'error' => 'Failed to process webhook',
             ], 500);
-        }
-    }
-
-    /**
-     * Validate webhook signature for security.
-     *
-     * @throws \Exception
-     */
-    protected function validateWebhookSignature(Request $request): void
-    {
-        $signature = $request->header('X-Genuka-Signature');
-
-        if (! $signature) {
-            // If signature validation is optional, you can remove this exception
-            Log::warning('Webhook received without signature');
-
-            return;
-        }
-
-        $payload = $request->getContent();
-        $expectedSignature = hash_hmac('sha256', $payload, config('genuka.client_secret'));
-
-        if (! hash_equals($expectedSignature, $signature)) {
-            throw new \Exception('Invalid webhook signature');
         }
     }
 
@@ -90,7 +66,7 @@ class WebhookController extends Controller
      */
     protected function handleCompanyUpdated(array $event): void
     {
-        Log::info('Company updated event', $event);
+        Log::info('Company updated event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement company update logic
         // Example: Update company information in database
@@ -101,7 +77,7 @@ class WebhookController extends Controller
      */
     protected function handleCompanyDeleted(array $event): void
     {
-        Log::info('Company deleted event', $event);
+        Log::info('Company deleted event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement company deletion logic
         // Example: Soft delete or remove company from database
@@ -112,7 +88,7 @@ class WebhookController extends Controller
      */
     protected function handleSubscriptionCreated(array $event): void
     {
-        Log::info('Subscription created event', $event);
+        Log::info('Subscription created event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement subscription creation logic
     }
@@ -122,7 +98,7 @@ class WebhookController extends Controller
      */
     protected function handleSubscriptionUpdated(array $event): void
     {
-        Log::info('Subscription updated event', $event);
+        Log::info('Subscription updated event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement subscription update logic
     }
@@ -132,7 +108,7 @@ class WebhookController extends Controller
      */
     protected function handleSubscriptionCancelled(array $event): void
     {
-        Log::info('Subscription cancelled event', $event);
+        Log::info('Subscription cancelled event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement subscription cancellation logic
     }
@@ -142,7 +118,7 @@ class WebhookController extends Controller
      */
     protected function handlePaymentSucceeded(array $event): void
     {
-        Log::info('Payment succeeded event', $event);
+        Log::info('Payment succeeded event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement payment success logic
     }
@@ -152,7 +128,7 @@ class WebhookController extends Controller
      */
     protected function handlePaymentFailed(array $event): void
     {
-        Log::info('Payment failed event', $event);
+        Log::info('Payment failed event', ['type' => $event['type'], 'company_id' => $event['company_id']]);
 
         // TODO: Implement payment failure logic
     }
@@ -162,6 +138,6 @@ class WebhookController extends Controller
      */
     protected function handleUnknownEvent(array $event): void
     {
-        Log::warning('Unknown webhook event type', $event);
+        Log::warning('Unknown webhook event type', ['type' => $event['type'], 'company_id' => $event['company_id']]);
     }
 }
