@@ -26,7 +26,7 @@ class SessionService
      */
     public function createSession(string $companyId): array
     {
-        $secret = config("genuka.client_secret");
+        $secret = $this->secret();
         $isProduction = config("app.env") === "production";
 
         // Create session token (short-lived: 7h)
@@ -86,7 +86,7 @@ class SessionService
     public function verifyJwt(string $token): ?object
     {
         try {
-            $secret = config("genuka.client_secret");
+            $secret = $this->secret();
             $decoded = JWT::decode($token, new Key($secret, "HS256"));
 
             return $decoded;
@@ -204,5 +204,17 @@ class SessionService
     public static function getRefreshCookieName(): string
     {
         return self::REFRESH_COOKIE_NAME;
+    }
+
+    /** Signs the sessions: its own secret, never the Genuka client secret. */
+    private function secret(): string
+    {
+        $secret = (string) config("genuka.session_secret");
+
+        if (strlen($secret) < 32) {
+            throw new \RuntimeException("SESSION_SECRET is missing or shorter than 32 characters");
+        }
+
+        return $secret;
     }
 }
