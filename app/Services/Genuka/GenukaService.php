@@ -226,7 +226,7 @@ class GenukaService implements GenukaServiceInterface
             $http = $http->withoutVerifying();
         }
 
-        $response = $http->post("{$this->baseUrl}/oauth/refresh", [
+        $response = $http->post("{$this->baseUrl}/oauth/token/refresh", [
             "refresh_token" => $refreshToken,
             "client_id" => config("genuka.client_id"),
             "client_secret" => config("genuka.client_secret"),
